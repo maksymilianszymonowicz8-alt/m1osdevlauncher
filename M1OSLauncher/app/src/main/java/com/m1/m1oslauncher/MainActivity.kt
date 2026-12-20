@@ -168,7 +168,7 @@ class MainActivity : Activity() {
         content.addView(quickPanel, LinearLayout.LayoutParams(-1, dp(72)).apply { bottomMargin = dp(16) })
 
         search = EditText(this).apply {
-            hint = "Search apps"; textSize = 15f; singleLine = true
+            hint = "Search apps"; textSize = 15f; setSingleLine(true)
             setTextColor(ink); setHintTextColor(muted)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(18), 0, dp(18), 0)
@@ -187,7 +187,6 @@ class MainActivity : Activity() {
     }
 
     private fun showHomeGrid() {
-        // Keep the search field and hero; replace only the app section below it.
         while (content.childCount > 3) content.removeViewAt(3)
         val titleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         titleRow.addView(TextView(this).apply { text = "YOUR APPS"; textSize = 11f; letterSpacing = 1.5f; setTextColor(muted) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -215,7 +214,7 @@ class MainActivity : Activity() {
         }
         content.addView(heading)
         val drawerSearch = EditText(this).apply {
-            hint = "Find an app"; textSize = 15f; singleLine = true; setTextColor(ink); setHintTextColor(muted)
+            hint = "Find an app"; textSize = 15f; setSingleLine(true); setTextColor(ink); setHintTextColor(muted)
             setPadding(dp(18), 0, dp(18), 0); background = rounded(Color.WHITE, 25)
         }
         content.addView(drawerSearch, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(16) })
