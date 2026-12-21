@@ -1,6 +1,9 @@
 package com.m1.m1oslauncher
 
 import android.app.Activity
+import android.app.ActivityOptions
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Color
@@ -189,9 +192,24 @@ class MainActivity : Activity() {
             try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
         }, LinearLayout.LayoutParams(0, dp(64), 1f))
         content.addView(actions)
-        content.alpha = 0f
-        content.translationY = dp(8).toFloat()
-        content.animate().alpha(1f).translationY(0f).setDuration(260).start()
+        // Layered home entrance: clock first, then favourites and dock.
+        hero.alpha = 0f
+        hero.translationY = dp(18).toFloat()
+        hero.scaleX = 0.97f
+        hero.scaleY = 0.97f
+        hero.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setDuration(520).setInterpolator(DecelerateInterpolator(1.7f)).start()
+        favourites.alpha = 0f
+        favourites.translationY = dp(24).toFloat()
+        favourites.scaleX = 0.96f
+        favourites.scaleY = 0.96f
+        favourites.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setStartDelay(110).setDuration(420)
+            .setInterpolator(OvershootInterpolator(0.75f)).start()
+        actions.alpha = 0f
+        actions.translationY = dp(18).toFloat()
+        actions.animate().alpha(1f).translationY(0f).setStartDelay(190)
+            .setDuration(360).setInterpolator(DecelerateInterpolator()).start()
     }
 
     private fun actionTile(symbol: String, label: String, action: () -> Unit): LinearLayout {
@@ -251,8 +269,11 @@ class MainActivity : Activity() {
         }
         content.addView(back)
         content.alpha = 0f
-        content.translationY = dp(14).toFloat()
-        content.animate().alpha(1f).translationY(0f).setDuration(240).start()
+        content.translationY = dp(26).toFloat()
+        content.scaleX = 0.985f
+        content.scaleY = 0.985f
+        content.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setDuration(340).setInterpolator(DecelerateInterpolator(1.5f)).start()
     }
 
     private fun appGrid(items: List<AppEntry>): GridLayout {
@@ -262,7 +283,21 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 setPadding(dp(3), dp(9), dp(3), dp(9))
                 isClickable = true
-                setOnClickListener { launch(app) }
+                setOnClickListener { launch(app, this) }
+                setOnTouchListener { view, event ->
+                    when (event.action) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            view.animate().scaleX(0.91f).scaleY(0.91f).alpha(0.82f)
+                                .setDuration(90).start()
+                        }
+                        android.view.MotionEvent.ACTION_UP,
+                        android.view.MotionEvent.ACTION_CANCEL -> {
+                            view.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                                .setDuration(190).setInterpolator(OvershootInterpolator(1.4f)).start()
+                        }
+                    }
+                    false
+                }
                 setOnLongClickListener {
                     val clip = ClipData.newPlainText("m1os-app", app.packageName)
                     @Suppress("DEPRECATION")
@@ -305,6 +340,14 @@ class MainActivity : Activity() {
                 width = 0; height = dp(82)
                 columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
             })
+            // Small stagger on the first rows; keep large app drawers responsive.
+            if (items.indexOf(app) < 20) {
+                cell.alpha = 0f
+                cell.translationY = dp(13).toFloat()
+                cell.animate().alpha(1f).translationY(0f)
+                    .setStartDelay((items.indexOf(app) * 22L).coerceAtMost(330L))
+                    .setDuration(300).setInterpolator(DecelerateInterpolator(1.4f)).start()
+            }
         }
         if (items.isEmpty()) {
             grid.addView(TextView(this).apply {
@@ -315,10 +358,16 @@ class MainActivity : Activity() {
         return grid
     }
 
-    private fun launch(app: AppEntry) {
+    private fun launch(app: AppEntry, source: View) {
         hideKeyboard()
         try {
-            packageManager.getLaunchIntentForPackage(app.packageName)?.let { startActivity(it) }
+            packageManager.getLaunchIntentForPackage(app.packageName)?.let { intent ->
+                val options = ActivityOptions.makeScaleUpAnimation(
+                    source, 0, 0, source.width.coerceAtLeast(dp(48)),
+                    source.height.coerceAtLeast(dp(48))
+                )
+                startActivity(intent, options.toBundle())
+            }
         } catch (_: Exception) {
             Toast.makeText(this, "Unable to open app", Toast.LENGTH_SHORT).show()
         }
