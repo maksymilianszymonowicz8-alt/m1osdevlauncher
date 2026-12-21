@@ -153,6 +153,9 @@ class MainActivity : Activity() {
             textSize = 68f; letterSpacing = -2f
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             setTextColor(ink); gravity = Gravity.CENTER
+            // Keep the numeric time left-to-right even when the device uses an RTL locale.
+            textDirection = View.TEXT_DIRECTION_LTR
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
         date = TextView(this).apply {
             textSize = 14f; setTextColor(muted); gravity = Gravity.CENTER
