@@ -36,7 +36,9 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("m1os_launcher", MODE_PRIVATE) }
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
+    private lateinit var dockView: View
     private var screen = 0
+    private var deskMenuOpen = false
     private var apps: List<AppEntry> = emptyList()
     private var clockView: TextView? = null
     private var dateView: TextView? = null
@@ -74,6 +76,13 @@ class MainActivity : Activity() {
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
                 .hideSoftInputFromWindow(root.windowToken, 0)
             if (screen == 0) refreshDashboardCards()
+            else if (screen == 4) {
+                content.alpha = 0.82f
+                content.scaleX = 0.985f
+                content.scaleY = 0.985f
+                content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260)
+                    .setInterpolator(DecelerateInterpolator(1.4f)).start()
+            }
         }
     }
 
@@ -140,9 +149,10 @@ class MainActivity : Activity() {
         top.addView(topButton("⋯") { showLauncherSettings() })
         root.addView(top)
 
-        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(buildDock(), LinearLayout.LayoutParams(-1, dp(66)))
+        dockView = buildDock()
+        root.addView(dockView, LinearLayout.LayoutParams(-1, dp(66)))
     }
 
     private fun buildDock(): View {
@@ -179,6 +189,7 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         screen = 0
+        dockView.visibility = View.VISIBLE
         content.removeAllViews()
         val scroll = ScrollView(this).apply { clipToPadding = false; overScrollMode = View.OVER_SCROLL_NEVER }
         val page = LinearLayout(this).apply {
@@ -280,6 +291,7 @@ class MainActivity : Activity() {
 
     private fun showDrawer() {
         screen = 1
+        dockView.visibility = View.VISIBLE
         content.removeAllViews()
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val heading = LinearLayout(this).apply {
@@ -331,8 +343,113 @@ class MainActivity : Activity() {
         animateIn(page, 0)
     }
 
+
+    // M1Desk is a launcher-level desktop workspace, designed for tablets and landscape use.
+    private fun showDesk() {
+        screen = 4
+        deskMenuOpen = false
+        dockView.visibility = View.GONE
+        content.removeAllViews()
+        val workspace = FrameLayout(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                if (dark) intArrayOf(Color.rgb(5, 24, 43), Color.rgb(15, 70, 99), Color.rgb(8, 31, 54))
+                else intArrayOf(Color.rgb(87, 181, 220), Color.rgb(32, 123, 177), Color.rgb(13, 69, 119)))
+        }
+        val desktop = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(12), dp(10), dp(8))
+        }
+        val topLine = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        topLine.addView(label("M¹  M1Desk", 18f, Color.WHITE, true))
+        topLine.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f))
+        topLine.addView(label("DESKTOP WORKSPACE", 9f, Color.argb(210,255,255,255), true))
+        desktop.addView(topLine, LinearLayout.LayoutParams(-1, dp(36)))
+        val shortcuts = GridLayout(this).apply { columnCount = if (resources.configuration.screenWidthDp >= 600) 6 else 4 }
+        apps.take(18).forEachIndexed { index, app ->
+            val shortcut = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                isClickable = true
+                addView(ImageView(this@MainActivity).apply {
+                    setImageDrawable(app.icon); scaleType = ImageView.ScaleType.FIT_CENTER
+                }, LinearLayout.LayoutParams(dp(42), dp(42)))
+                addView(label(app.label, 10f, Color.WHITE, true).apply {
+                    gravity = Gravity.CENTER; maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setShadowLayer(3f, 1f, 1f, Color.BLACK)
+                    setPadding(0, dp(4), 0, 0)
+                })
+                setOnClickListener { launch(app, this) }
+            }
+            shortcuts.addView(shortcut, GridLayout.LayoutParams().apply {
+                width = dp(78); height = dp(88)
+                setMargins(dp(2), dp(2), dp(2), dp(2))
+            })
+            if (index < 12) animateIn(shortcut, index * 24L)
+        }
+        desktop.addView(shortcuts, LinearLayout.LayoutParams(-1, 0, 1f))
+        val taskbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = rounded(Color.argb(225, 13, 35, 54), 18)
+            elevation = dp(8).toFloat(); setPadding(dp(8), dp(5), dp(10), dp(5))
+        }
+        taskbar.addView(TextView(this).apply {
+            text = "M¹  Start"; textSize = 13f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            background = rounded(Color.rgb(0, 155, 210), 13)
+            setPadding(dp(13), dp(9), dp(13), dp(9))
+            isClickable = true; setOnClickListener { toggleDeskMenu(workspace) }
+        })
+        taskbar.addView(label("  M1Desk", 11f, Color.WHITE, true).apply { setPadding(dp(8), 0, 0, 0) })
+        taskbar.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f))
+        taskbar.addView(label(currentTime(), 13f, Color.WHITE, true))
+        desktop.addView(taskbar, LinearLayout.LayoutParams(-1, dp(52)))
+        workspace.addView(desktop, FrameLayout.LayoutParams(-1, -1))
+        content.addView(workspace, LinearLayout.LayoutParams(-1, -1))
+        animateIn(desktop, 0)
+    }
+
+    private fun toggleDeskMenu(workspace: FrameLayout) {
+        if (deskMenuOpen) {
+            if (workspace.childCount > 1) workspace.removeViewAt(1)
+            deskMenuOpen = false
+            return
+        }
+        deskMenuOpen = true
+        lateinit var menu: LinearLayout
+        menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(if (dark) Color.rgb(18, 39, 58) else Color.rgb(246, 251, 255), 22)
+            elevation = dp(18).toFloat(); setPadding(dp(14), dp(14), dp(14), dp(12))
+            addView(label("M1Desk", 21f, ink, true))
+            addView(label("Applications", 10f, muted, false).apply { setPadding(0, dp(3), 0, dp(8)) })
+            apps.take(9).forEach { app ->
+                val item = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(7), dp(5), dp(7), dp(5))
+                    addView(ImageView(this@MainActivity).apply { setImageDrawable(app.icon) },
+                        LinearLayout.LayoutParams(dp(28), dp(28)))
+                    addView(label(app.label, 12f, ink, true).apply { setPadding(dp(10), 0, 0, 0) })
+                    isClickable = true
+                    setOnClickListener { workspace.removeView(menu); deskMenuOpen = false; launch(app, this) }
+                }
+                addView(item)
+            }
+            addView(label("M1OS Settings", 10f, cyan, true).apply {
+                setPadding(dp(7), dp(10), dp(7), dp(2))
+                isClickable = true; setOnClickListener { workspace.removeView(menu); deskMenuOpen = false; showLauncherSettings() }
+            })
+        }
+        workspace.addView(menu, FrameLayout.LayoutParams(dp(260), -2, Gravity.BOTTOM or Gravity.LEFT)
+            .apply { leftMargin = dp(10); bottomMargin = dp(70) })
+        animateIn(menu, 0)
+    }
+
     private fun showControlCenter() {
         screen = 2
+        dockView.visibility = View.VISIBLE
         content.removeAllViews()
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -478,6 +595,7 @@ class MainActivity : Activity() {
 
     private fun showLauncherSettings() {
         val options = arrayOf(
+            "M1Desk  ·  " + if (prefs.getBoolean("m1desk_enabled", false)) "Enabled" else "Disabled",
             "Appearance  ·  " + if (dark) "Midnight Glass" else "Glass Blue",
             "Clock format",
             "App sorting  ·  " + if (prefs.getBoolean("sort_alpha", false)) "A–Z" else "Custom",
@@ -489,12 +607,17 @@ class MainActivity : Activity() {
         android.app.AlertDialog.Builder(this).setTitle("M1OS Settings")
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> android.app.AlertDialog.Builder(this).setTitle("Appearance")
+                    0 -> {
+                        val enabled = !prefs.getBoolean("m1desk_enabled", false)
+                        prefs.edit().putBoolean("m1desk_enabled", enabled).apply()
+                        if (enabled) showDesk() else showHome()
+                    }
+                    1 -> android.app.AlertDialog.Builder(this).setTitle("Appearance")
                         .setSingleChoiceItems(arrayOf("Glass Blue", "Midnight Glass"), themeId) { dialog, choice ->
                             prefs.edit().putInt("theme_id", choice).apply()
                             dialog.dismiss(); applySystemBars(); showHome()
                         }.setNegativeButton("Cancel", null).show()
-                    1 -> {
+                    2 -> {
                         val current = prefs.getInt("clock_mode", -1)
                         val selected = when (current) { 0 -> 2; 1 -> 1; else -> 0 }
                         android.app.AlertDialog.Builder(this).setTitle("Clock format")
@@ -503,20 +626,20 @@ class MainActivity : Activity() {
                                 dialog.dismiss(); showHome()
                             }.setNegativeButton("Cancel", null).show()
                     }
-                    2 -> {
+                    3 -> {
                         prefs.edit().putBoolean("sort_alpha", !prefs.getBoolean("sort_alpha", false)).apply()
                         apps = loadApps(); if (screen == 1) showDrawer() else showHome()
                     }
-                    3 -> { apps = loadApps(); if (screen == 1) showDrawer() else showHome()
+                    4 -> { apps = loadApps(); if (screen == 1) showDrawer() else if (prefs.getBoolean("m1desk_enabled", false)) showDesk() else showHome()
                         Toast.makeText(this, "App list refreshed", Toast.LENGTH_SHORT).show() }
-                    4 -> android.app.AlertDialog.Builder(this).setTitle("Reset app order?")
+                    5 -> android.app.AlertDialog.Builder(this).setTitle("Reset app order?")
                         .setMessage("Restore the default alphabetical order?")
                         .setNegativeButton("Cancel", null).setPositiveButton("Reset") { _, _ ->
                             prefs.edit().remove("app_order").putBoolean("sort_alpha", true).apply()
                             apps = loadApps(); showHome()
                         }.show()
-                    5 -> showAbout()
-                    6 -> openSystemPage(Intent(android.provider.Settings.ACTION_SETTINGS))
+                    6 -> showAbout()
+                    7 -> openSystemPage(Intent(android.provider.Settings.ACTION_SETTINGS))
                 }
             }.setNegativeButton("Close", null).show()
     }
