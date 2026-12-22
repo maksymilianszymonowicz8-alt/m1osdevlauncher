@@ -7,7 +7,7 @@ An experimental Android launcher and an early step toward the M1OS project.
 ## Current development build
 
 - **Public release:** 1.0 beta (first public release)
-- **Current development version:** 1.4
+- **Current development version:** 2.0
 - **Android support:** Android 7.0 (API 24) and newer
 - **Primary test device:** Samsung Galaxy Tab 3 GT-P5210 running Android 7.1.2 (LineageOS 14)
 - **Target architectures:** x86, ARMv7 and ARM64
