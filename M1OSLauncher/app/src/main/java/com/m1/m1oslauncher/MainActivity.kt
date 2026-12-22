@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private lateinit var dockView: View
+    private lateinit var headerView: View
     private var screen = 0
     private var deskMenuOpen = false
     private var apps: List<AppEntry> = emptyList()
@@ -147,7 +148,8 @@ class MainActivity : Activity() {
         top.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f))
         top.addView(topButton("⌘") { showControlCenter() })
         top.addView(topButton("⋯") { showLauncherSettings() })
-        root.addView(top)
+        headerView = top
+        root.addView(headerView)
 
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -188,6 +190,7 @@ class MainActivity : Activity() {
         }
 
     private fun showHome() {
+        restoreLauncherChrome()
         screen = 0
         dockView.visibility = View.VISIBLE
         content.removeAllViews()
@@ -290,6 +293,7 @@ class MainActivity : Activity() {
     }
 
     private fun showDrawer() {
+        restoreLauncherChrome()
         screen = 1
         dockView.visibility = View.VISIBLE
         content.removeAllViews()
@@ -344,11 +348,36 @@ class MainActivity : Activity() {
     }
 
 
+    private fun restoreLauncherChrome() {
+        window.decorView.systemUiVisibility = if (dark) 0 else
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        root.setPadding(dp(18), dp(10), dp(18), dp(8))
+        headerView.visibility = View.VISIBLE
+    }
+
+    override fun onBackPressed() {
+        if (screen == 4) {
+            if (deskMenuOpen) {
+                val workspace = content.getChildAt(0) as? FrameLayout
+                if (workspace != null && workspace.childCount > 1) workspace.removeViewAt(1)
+                deskMenuOpen = false
+            } else showHome()
+        } else super.onBackPressed()
+    }
+
     // M1Desk is a launcher-level desktop workspace, designed for tablets and landscape use.
     private fun showDesk() {
         screen = 4
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         deskMenuOpen = false
         dockView.visibility = View.GONE
+        headerView.visibility = View.GONE
+        root.setPadding(0, 0, 0, 0)
         content.removeAllViews()
         val workspace = FrameLayout(this).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -408,7 +437,13 @@ class MainActivity : Activity() {
         desktop.addView(taskbar, LinearLayout.LayoutParams(-1, dp(52)))
         workspace.addView(desktop, FrameLayout.LayoutParams(-1, -1))
         content.addView(workspace, LinearLayout.LayoutParams(-1, -1))
-        animateIn(desktop, 0)
+        desktop.alpha = 0f
+        desktop.scaleX = 0.94f
+        desktop.scaleY = 0.94f
+        desktop.translationY = dp(18).toFloat()
+        desktop.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+            .setStartDelay(90).setDuration(520)
+            .setInterpolator(DecelerateInterpolator(1.7f)).start()
     }
 
     private fun toggleDeskMenu(workspace: FrameLayout) {
@@ -441,6 +476,15 @@ class MainActivity : Activity() {
                 setPadding(dp(7), dp(10), dp(7), dp(2))
                 isClickable = true; setOnClickListener { workspace.removeView(menu); deskMenuOpen = false; showLauncherSettings() }
             })
+            addView(label("Exit M1Desk", 12f, cyan, true).apply {
+                setPadding(dp(7), dp(12), dp(7), dp(5))
+                isClickable = true
+                setOnClickListener {
+                    workspace.removeView(menu)
+                    deskMenuOpen = false
+                    showHome()
+                }
+            })
         }
         workspace.addView(menu, FrameLayout.LayoutParams(dp(260), -2, Gravity.BOTTOM or Gravity.LEFT)
             .apply { leftMargin = dp(10); bottomMargin = dp(70) })
@@ -448,6 +492,7 @@ class MainActivity : Activity() {
     }
 
     private fun showControlCenter() {
+        restoreLauncherChrome()
         screen = 2
         dockView.visibility = View.VISIBLE
         content.removeAllViews()
