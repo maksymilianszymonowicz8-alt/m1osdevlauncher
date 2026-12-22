@@ -199,9 +199,10 @@ class MainActivity : Activity() {
         }
         clockView = time
         hero.addView(time)
-        dateView = label(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()),
+        val dateText = label(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()),
             14f, muted, false).apply { gravity = Gravity.CENTER }
-        hero.addView(dateView)
+        dateView = dateText
+        hero.addView(dateText)
         hero.addView(label("M1OS  •  MOBILE EXPERIENCE", 8f, muted, true).apply {
             gravity = Gravity.CENTER; letterSpacing = 1.5f
             setPadding(0, dp(12), 0, 0)
