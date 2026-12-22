@@ -413,7 +413,8 @@ class MainActivity : Activity() {
             "App sorting: " + (if (prefs.getBoolean("sort_alpha", false)) "A–Z" else "Custom order"),
             "Refresh installed apps",
             "Reset app order",
-            "About M1OS Launcher"
+            "About M1OS Launcher",
+            "Android system settings"
         )
         android.app.AlertDialog.Builder(this)
             .setTitle("M1OS Settings")
@@ -460,6 +461,11 @@ class MainActivity : Activity() {
                             if (showingAll) showDrawer() else showHome()
                         }.show()
                     5 -> showAbout()
+                    6 -> try {
+                        startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "Unable to open Android Settings", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }.setNegativeButton("Close", null).show()
     }
