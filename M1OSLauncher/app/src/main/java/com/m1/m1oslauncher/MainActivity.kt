@@ -61,7 +61,12 @@ class MainActivity : Activity() {
         clockHandler.post(clockTick)
     }
 
-    override fun onDestroy() {\n        clockHandler.removeCallbacks(clockTick)\n        super.onDestroy()\n    }\n\n    override fun onResume() {
+    override fun onDestroy() {
+        clockHandler.removeCallbacks(clockTick)
+        super.onDestroy()
+    }
+
+    override fun onResume() {
         super.onResume()
         if (::root.isInitialized) {
             root.clearFocus()
