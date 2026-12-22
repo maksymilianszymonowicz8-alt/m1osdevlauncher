@@ -10,6 +10,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.BatteryManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.View
@@ -36,6 +38,16 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private var screen = 0
     private var apps: List<AppEntry> = emptyList()
+    private var clockView: TextView? = null
+    private var dateView: TextView? = null
+    private val clockHandler = Handler(Looper.getMainLooper())
+    private val clockTick = object : Runnable {
+        override fun run() {
+            clockView?.text = currentTime()
+            dateView?.text = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+            clockHandler.postDelayed(this, 15_000)
+        }
+    }
 
     data class AppEntry(val label: String, val packageName: String, val icon: android.graphics.drawable.Drawable)
 
@@ -46,9 +58,10 @@ class MainActivity : Activity() {
         apps = loadApps()
         buildShell()
         showHome()
+        clockHandler.post(clockTick)
     }
 
-    override fun onResume() {
+    override fun onDestroy() {\n        clockHandler.removeCallbacks(clockTick)\n        super.onDestroy()\n    }\n\n    override fun onResume() {
         super.onResume()
         if (::root.isInitialized) {
             root.clearFocus()
@@ -184,9 +197,11 @@ class MainActivity : Activity() {
             textDirection = View.TEXT_DIRECTION_LTR
             letterSpacing = -1.5f
         }
+        clockView = time
         hero.addView(time)
-        hero.addView(label(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()),
-            14f, muted, false).apply { gravity = Gravity.CENTER })
+        dateView = label(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()),
+            14f, muted, false).apply { gravity = Gravity.CENTER }
+        hero.addView(dateView)
         hero.addView(label("M1OS  •  MOBILE EXPERIENCE", 8f, muted, true).apply {
             gravity = Gravity.CENTER; letterSpacing = 1.5f
             setPadding(0, dp(12), 0, 0)
