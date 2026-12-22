@@ -278,7 +278,9 @@ class MainActivity : Activity() {
         scroll.addView(holder)
         fun render(query: String) {
             holder.removeAllViews()
-            holder.addView(appGrid(apps.filter { it.label.contains(query, true) }))
+            holder.addView(appGrid(apps.filter {
+                it.label.contains(query, true) || it.packageName.contains(query, true)
+            }))
         }
         render("")
         drawerSearch.addTextChangedListener(object : TextWatcher {
@@ -304,7 +306,8 @@ class MainActivity : Activity() {
     }
 
     private fun appGrid(items: List<AppEntry>): GridLayout {
-        val grid = GridLayout(this).apply { columnCount = 4; useDefaultMargins = false }
+        val columns = if (resources.configuration.screenWidthDp >= 600) 5 else 4
+        val grid = GridLayout(this).apply { columnCount = columns; useDefaultMargins = false }
         items.forEach { app ->
             val cell = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
@@ -344,7 +347,8 @@ class MainActivity : Activity() {
                                 order.remove(from)
                                 val index = order.indexOf(app.packageName).coerceAtLeast(0)
                                 order.add(index, from)
-                                prefs.edit().putString("app_order", order.joinToString("|")).apply()
+                                prefs.edit().putString("app_order", order.joinToString("|"))
+                                    .putBoolean("sort_alpha", false).apply()
                                 apps = loadApps()
                                 if (showingAll) showDrawer() else showHome()
                             }
