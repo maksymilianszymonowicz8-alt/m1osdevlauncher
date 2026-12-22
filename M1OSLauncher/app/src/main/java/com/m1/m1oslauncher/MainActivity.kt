@@ -26,9 +26,14 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
-    private val ink = Color.rgb(25, 45, 65)
-    private val muted = Color.rgb(112, 137, 158)
-    private val cyan = Color.rgb(30, 185, 231)
+    private val themeId get() = prefs.getInt("theme_id", 0)
+    private val ink get() = if (themeId == 1) Color.rgb(235, 244, 252) else Color.rgb(25, 45, 65)
+    private val muted get() = if (themeId == 1) Color.rgb(158, 181, 201) else Color.rgb(112, 137, 158)
+    private val cyan get() = if (themeId == 1) Color.rgb(74, 205, 244) else Color.rgb(30, 185, 231)
+    private val surface get() = if (themeId == 1) Color.rgb(34, 54, 74) else Color.WHITE
+    private fun pageBackground() = if (themeId == 1)
+        intArrayOf(Color.rgb(13, 27, 43), Color.rgb(20, 43, 64), Color.rgb(13, 27, 43))
+    else intArrayOf(Color.rgb(246, 250, 254), Color.rgb(231, 244, 251), Color.rgb(244, 249, 253))
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
@@ -44,7 +49,22 @@ class MainActivity : Activity() {
         override fun run() {
             if (::clock.isInitialized) {
                 val now = Date()
-                clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
+                val calendar = java.util.Calendar.getInstance().apply { time = now }
+                val hour24 = calendar.get(java.util.Calendar.HOUR_OF_DAY)
+                val minute = calendar.get(java.util.Calendar.MINUTE)
+                val use24Hour = when (prefs.getInt("clock_mode", -1)) {
+                    0 -> false
+                    1 -> true
+                    else -> android.text.format.DateFormat.is24HourFormat(this@MainActivity)
+                }
+                val timeText = if (use24Hour) {
+                    String.format(Locale.US, "%02d:%02d", hour24, minute)
+                } else {
+                    val hour12 = (hour24 % 12).let { if (it == 0) 12 else it }
+                    val suffix = if (hour24 < 12) " AM" else " PM"
+                    String.format(Locale.US, "%d:%02d%s", hour12, minute, suffix)
+                }
+                clock.text = "\u2066$timeText\u2069"
                 date.text = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now)
             }
             handler.postDelayed(this, 15_000)
@@ -53,9 +73,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(244, 249, 253)
-        window.navigationBarColor = Color.rgb(244, 249, 253)
-        window.decorView.systemUiVisibility =
+        val darkTheme = themeId == 1
+        window.statusBarColor = if (darkTheme) Color.rgb(13, 27, 43) else Color.rgb(244, 249, 253)
+        window.navigationBarColor = if (darkTheme) Color.rgb(13, 27, 43) else Color.rgb(244, 249, 253)
+        window.decorView.systemUiVisibility = if (darkTheme) 0 else
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         apps = loadApps()
@@ -92,8 +113,12 @@ class MainActivity : Activity() {
             .distinctBy { it.packageName }
         val saved = prefs.getString("app_order", "")!!.split("|").filter { it.isNotBlank() }
         val rank = saved.withIndex().associate { it.value to it.index }
-        return found.sortedWith(compareBy<AppEntry> { rank[it.packageName] ?: Int.MAX_VALUE }
-            .thenBy { it.label.toLowerCase(Locale.getDefault()) })
+        return if (prefs.getBoolean("sort_alpha", false)) {
+            found.sortedBy { it.label.toLowerCase(Locale.getDefault()) }
+        } else {
+            found.sortedWith(compareBy<AppEntry> { rank[it.packageName] ?: Int.MAX_VALUE }
+                .thenBy { it.label.toLowerCase(Locale.getDefault()) })
+        }
     }
 
     private fun buildShell() {
@@ -101,8 +126,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(14), dp(22), dp(12))
             isFocusableInTouchMode = true
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(246, 250, 254), Color.rgb(231, 244, 251), Color.rgb(244, 249, 253)))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, pageBackground())
         }
         setContentView(root)
 
@@ -111,7 +135,7 @@ class MainActivity : Activity() {
             text = "M¹"; textSize = 23f; typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(Color.WHITE); gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(38, 190, 235), Color.rgb(67, 133, 225))).apply { cornerRadius = dp(15).toFloat() }
+                intArrayOf(cyan, Color.rgb(67, 133, 225))).apply { cornerRadius = dp(15).toFloat() }
             elevation = dp(4).toFloat()
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(42))
         }
@@ -124,7 +148,7 @@ class MainActivity : Activity() {
         top.addView(Space(this), LinearLayout.LayoutParams(0, 1, 1f))
         top.addView(TextView(this).apply {
             text = "•••"; textSize = 22f; setTextColor(muted); gravity = Gravity.CENTER
-            background = rounded(Color.WHITE, 24)
+            background = rounded(surface, 24)
             layoutParams = LinearLayout.LayoutParams(dp(44), dp(42))
             setOnClickListener { showAbout() }
         })
@@ -179,7 +203,7 @@ class MainActivity : Activity() {
         })
 
         val favourites = appGrid(apps.take(8))
-        favourites.background = rounded(Color.argb(220, 255, 255, 255), 22)
+        favourites.background = rounded(if (themeId == 1) Color.rgb(34, 54, 74) else Color.argb(220, 255, 255, 255), 22)
         favourites.setPadding(dp(5), dp(5), dp(5), dp(5))
         content.addView(favourites, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(16)
@@ -192,7 +216,7 @@ class MainActivity : Activity() {
         actions.addView(actionTile("▦", "All apps") { showDrawer() },
             LinearLayout.LayoutParams(0, dp(64), 1f))
         actions.addView(actionTile("⚙", "Settings") {
-            try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
+            showLauncherSettings()
         }, LinearLayout.LayoutParams(0, dp(64), 1f))
         content.addView(actions)
         // Layered home entrance: clock first, then favourites and dock.
@@ -243,7 +267,7 @@ class MainActivity : Activity() {
             setSingleLine(true); setTextColor(ink); setHintTextColor(muted)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(18), 0, dp(18), 0)
-            background = rounded(Color.WHITE, 25)
+            background = rounded(surface, 25)
             isFocusableInTouchMode = true
         }
         content.addView(drawerSearch, LinearLayout.LayoutParams(-1, dp(48)).apply {
@@ -382,10 +406,68 @@ class MainActivity : Activity() {
         currentFocus?.clearFocus()
     }
 
+    private fun showLauncherSettings() {
+        val options = arrayOf(
+            "Appearance: " + (if (themeId == 1) "Midnight glass" else "Glass blue"),
+            "Clock format",
+            "App sorting: " + (if (prefs.getBoolean("sort_alpha", false)) "A–Z" else "Custom order"),
+            "Refresh installed apps",
+            "Reset app order",
+            "About M1OS Launcher"
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle("M1OS Settings")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> android.app.AlertDialog.Builder(this)
+                        .setTitle("Appearance")
+                        .setSingleChoiceItems(arrayOf("Glass blue", "Midnight glass"), themeId) { dialog, choice ->
+                            prefs.edit().putInt("theme_id", choice).apply()
+                            dialog.dismiss()
+                            recreate()
+                        }.setNegativeButton("Cancel", null).show()
+                    1 -> {
+                        val current = prefs.getInt("clock_mode", -1)
+                        val selected = when (current) { 0 -> 2; 1 -> 1; else -> 0 }
+                        val labels = arrayOf("Use device setting", "24-hour", "12-hour")
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("Clock format")
+                            .setSingleChoiceItems(labels, selected) { dialog, choice ->
+                                prefs.edit().putInt("clock_mode", when (choice) { 1 -> 1; 2 -> 0; else -> -1 }).apply()
+                                dialog.dismiss()
+                                handler.removeCallbacks(clockTick)
+                                handler.post(clockTick)
+                            }.setNegativeButton("Cancel", null).show()
+                    }
+                    2 -> {
+                        val alphabetical = !prefs.getBoolean("sort_alpha", false)
+                        prefs.edit().putBoolean("sort_alpha", alphabetical).apply()
+                        apps = loadApps()
+                        if (showingAll) showDrawer() else showHome()
+                    }
+                    3 -> {
+                        apps = loadApps()
+                        Toast.makeText(this, "App list refreshed", Toast.LENGTH_SHORT).show()
+                        if (showingAll) showDrawer() else showHome()
+                    }
+                    4 -> android.app.AlertDialog.Builder(this)
+                        .setTitle("Reset app order?")
+                        .setMessage("This will restore the default alphabetical app order.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Reset") { _, _ ->
+                            prefs.edit().remove("app_order").putBoolean("sort_alpha", true).apply()
+                            apps = loadApps()
+                            if (showingAll) showDrawer() else showHome()
+                        }.show()
+                    5 -> showAbout()
+                }
+            }.setNegativeButton("Close", null).show()
+    }
+
     private fun showAbout() {
         android.app.AlertDialog.Builder(this)
-            .setTitle("M1OS Launcher")
-            .setMessage("M1OS Launcher 1.2\nA clean glass-blue home screen with a separate app drawer, live clock, favourites and draggable app ordering.\n\nLong-press an app and drag it onto another icon to change its position.\n\nDesigned for Android 7.0 and newer.")
+            .setTitle("M1OS Launcher 1.4")
+            .setMessage("An experimental M1OS home screen for Android.\n\nFeatures: live clock, favourites, app search, saved app ordering, animated transitions and appearance settings.\n\nLong-press an app and drag it onto another icon to change its position.\n\nDesigned for Android 7.0 and newer.")
             .setPositiveButton("OK", null).show()
     }
 
