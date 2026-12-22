@@ -21,14 +21,15 @@ The public GitHub release name and the internal Android app version are separate
 - Live clock and date
 - Clock format selection: device default, 12-hour or 24-hour
 - Favourites grid showing up to eight apps
-- Application search
+- Application search by app name or package name
 - Saved drag-and-drop app ordering
 - Optional alphabetical app sorting
 - Refresh installed-app list
 - Reset saved app order
 - Glass Blue and Midnight Glass appearance themes
+- Responsive four-column phone / five-column tablet app grid
 - Animated home, drawer, icon-press and app-launch transitions
-- Shortcut to Android Settings is planned for a future update
+- Shortcut to Android system settings from launcher settings
 
 ## Development changelog
 
