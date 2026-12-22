@@ -4,48 +4,50 @@ An experimental Android launcher and an early step toward the M1OS project.
 
 > **Experimental beta:** this is an early independent project. Expect unfinished features, visual glitches, and bugs. It is not intended to replace a fully featured daily-use launcher yet.
 
-## Current release
+## Current development build
 
-- **Public release:** 1.0 beta
-- **App version inside the APK:** 1.3
+- **Public release:** 1.0 beta (first public release)
+- **Current development version:** 1.4
 - **Android support:** Android 7.0 (API 24) and newer
-- **Test device:** Samsung Galaxy Tab 3 GT-P5210 running Android 7.1.2 (LineageOS 14)
-- **Download:** [GitHub Releases](https://github.com/maksymilianszymonowicz8-alt/m1osdevlauncher/releases)
+- **Primary test device:** Samsung Galaxy Tab 3 GT-P5210 running Android 7.1.2 (LineageOS 14)
+- **Target architectures:** x86, ARMv7 and ARM64
+- **Downloads:** [GitHub Releases](https://github.com/maksymilianszymonowicz8-alt/m1osdevlauncher/releases)
 
-The public GitHub release is named **1.0 beta**, while the APK's internal Android version is **1.3**. These are separate labels: the first is the public release name, and the second is the app version set in the project.
+The public GitHub release name and the internal Android app version are separate. Version 1.4 is the next development update; it is not automatically published as a stable release.
 
-## What's included
+## Features
 
-- Blue, glass-inspired M1OS home screen
-- Live clock and date using the device's system time
-- Favourites section with up to eight apps
-- Separate app drawer with application search
-- App icons loaded from installed applications
-- Drag-and-drop app reordering
-- Home, drawer, icon-press, and app-launch animations
-- Quick shortcuts to All apps and Android Settings
+- Glass-blue M1OS home screen with a separate app drawer
+- Live clock and date
+- Clock format selection: device default, 12-hour or 24-hour
+- Favourites grid showing up to eight apps
+- Application search
+- Saved drag-and-drop app ordering
+- Optional alphabetical app sorting
+- Refresh installed-app list
+- Reset saved app order
+- Glass Blue and Midnight Glass appearance themes
+- Animated home, drawer, icon-press and app-launch transitions
+- Shortcut to Android Settings is planned for a future update
 
-## Changelog
+## Development changelog
 
-### Public release — 1.0 beta
-First public GitHub release. This release packages the current launcher build (internal app version 1.3).
+### Internal version 1.4
+- Reworked clock formatting using numeric hour and minute values, with left-to-right text isolation to address reversed digits.
+- Added Glass Blue and Midnight Glass themes.
+- Added launcher settings for appearance and clock format.
+- Added A–Z sorting and custom saved ordering options.
+- Added installed-app refresh and app-order reset actions.
+- Updated the About screen and app version.
 
-- Blue/glass-inspired home screen with M1OS branding.
-- Large live clock and date.
-- Favourites grid showing up to eight installed apps.
-- Separate application drawer with search.
-- Drag-and-drop app ordering, saved on the device.
-- Animated home-screen entrance, staggered app icons, touch feedback, drawer transition, and app-launch transition.
-- Shortcuts to the app drawer and Android Settings.
-
-### Development update — internal version 1.3
+### Internal version 1.3
 - Added layered entrance animations for the clock, favourites panel, and bottom shortcuts.
 - Added staggered app icon animations.
 - Added touch/press feedback for app icons.
 - Added an animated scale-up transition when opening an app.
 - Added an animated transition when opening the app drawer.
 
-### Development update — internal version 1.2
+### Internal version 1.2
 - Redesigned the home screen to make it visually separate from the app drawer.
 - Added a clock/date hero area, favourites section, and All apps / Settings shortcuts.
 - Improved returning from another app by hiding the keyboard when the launcher resumes.
@@ -55,18 +57,17 @@ First public GitHub release. This release packages the current launcher build (i
 - Added basic launcher navigation and app launching.
 - Fixed a Kotlin single-line text-field configuration issue.
 
-## Known issues and limitations
+## Known limitations
 
-- This is an early beta and may contain bugs or visual glitches.
-- Custom icon packs and per-app icon replacement are not implemented.
-- The layout and animations may need refinement on different screen sizes and slower devices.
-- Compatibility has only been tested on a limited number of devices. The project is configured for x86, ARMv7, and ARM64, but that does not guarantee every device will work.
-- One installation attempt previously showed Android's “Problem parsing the package” message. The cause was not confirmed, so installation should be tested on more devices.
+- This is experimental software; the new 1.4 changes still need to be built and tested on real devices.
+- Custom icon packs, per-app icon replacement, and user-selected photo wallpapers are not implemented.
+- Compatibility has only been tested on a limited number of devices. Configured architectures do not guarantee that every device will work.
+- An earlier installation attempt showed Android's “Problem parsing the package” message. The cause was not confirmed.
 
 ## Installation
 
 1. Open the [Releases page](https://github.com/maksymilianszymonowicz8-alt/m1osdevlauncher/releases).
-2. Download the `.apk` asset. If you download an Actions artifact, extract its ZIP first.
+2. Download the APK asset. If you download an Actions artifact, extract its ZIP first.
 3. Open the APK on your Android device and follow the installer.
 4. Choose **M1OS Launcher** as the Home app.
 
