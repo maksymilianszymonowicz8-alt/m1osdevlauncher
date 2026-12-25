@@ -4,7 +4,7 @@ name: Build M1OS Launcher APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, m1os-2.0-cloud-ai]
 
 permissions:
   contents: read
