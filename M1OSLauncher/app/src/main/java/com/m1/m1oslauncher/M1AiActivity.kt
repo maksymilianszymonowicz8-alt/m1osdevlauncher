@@ -152,6 +152,8 @@ class M1AiActivity : Activity() {
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
         connection.setRequestProperty("Accept", "application/json")
+        val clientToken = prefs.getString("client_token", "")?.trim().orEmpty()
+        if (clientToken.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $clientToken")
         val payload = JSONObject()
         payload.put("model", prefs.getString("model_name", "m1-assistant"))
         val conversation = JSONArray()
@@ -216,19 +218,20 @@ class M1AiActivity : Activity() {
         }
         form.addView(text("Backend base URL", 12f, ink, true))
         form.addView(url)
-        val model = EditText(this).apply {
-            hint = "Model name (e.g. your-provider-model)"
-            setText(prefs.getString("model_name", "m1-assistant"))
+        val token = EditText(this).apply {
+            hint = "M1 client access token"
+            setText(prefs.getString("client_token", ""))
             textSize = 14f
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        form.addView(text("Model identifier", 12f, ink, true).apply { setPadding(0, dp(12), 0, 0) })
-        form.addView(model)
+        form.addView(text("M1 client access token", 12f, ink, true).apply { setPadding(0, dp(12), 0, 0) })
+        form.addView(token)
         AlertDialog.Builder(this).setTitle("M1 AI server")
-            .setMessage("Enter the base URL of your secure, OpenAI-compatible backend. The app adds /v1/chat/completions. Keep provider API keys on the server — never put them in the APK.")
+            .setMessage("Enter your HTTPS M1 AI backend URL and its client access token. The Anthropic API key stays on the server, never in the APK.")
             .setView(form)
             .setPositiveButton("Save") { _, _ ->
                 prefs.edit().putString("backend_url", url.text.toString().trim().trimEnd('/'))
-                    .putString("model_name", model.text.toString().trim().ifEmpty { "m1-assistant" }).apply()
+                    .putString("client_token", token.text.toString().trim()).apply()
                 status.text = if (url.text.toString().isBlank()) "CLOUD AI  •  NOT CONNECTED" else "CLOUD AI  •  SERVER CONFIGURED"
             }
             .setNegativeButton("Cancel", null).show()
