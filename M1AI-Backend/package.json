@@ -1,0 +1,12 @@
+{
+  "name": "m1os-m1-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Secure Claude API bridge for M1OS",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}
