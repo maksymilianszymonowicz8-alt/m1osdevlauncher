@@ -167,6 +167,10 @@ class MainActivity : Activity() {
         }
         dock.addView(dockItem("⌂", "Home") { showHome() }, LinearLayout.LayoutParams(0, -1, 1f))
         dock.addView(dockItem("▦", "Apps") { showDrawer() }, LinearLayout.LayoutParams(0, -1, 1f))
+        dock.addView(dockItem("✦", "M1 AI") {
+            startActivity(Intent(this, M1AiActivity::class.java))
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        }, LinearLayout.LayoutParams(0, -1, 1f))
         dock.addView(dockItem("⌘", "Control") { showControlCenter() }, LinearLayout.LayoutParams(0, -1, 1f))
         dock.addView(dockItem("⚙", "Settings") { showLauncherSettings() }, LinearLayout.LayoutParams(0, -1, 1f))
         return dock

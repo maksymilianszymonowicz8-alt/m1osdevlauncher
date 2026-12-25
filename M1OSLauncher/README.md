@@ -29,3 +29,38 @@ Install it on the device, press Home, and select **M1OS Launcher**. You can chan
 
 ## Version
 1.1 (versionCode 2)
+
+
+## M1OS 2.0 AI Edition (development branch)
+
+This branch adds the M1 AI entry in the launcher dock, cloud chat, voice dictation
+through Android speech recognition, and local installed-app search.
+
+### Cloud AI backend
+
+The APK is a client, not an AI model host. Configure an HTTPS base URL in M1 AI
+> Settings. The app sends requests to:
+
+POST https://YOUR-BACKEND/v1/chat/completions
+
+The backend must accept an OpenAI-compatible Chat Completions request with
+model and messages, and return JSON containing
+choices[0].message.content. The model name is configurable in the app.
+
+Security: keep the model-provider API key on the backend (for example, in a
+server environment variable). Never place provider secrets in Kotlin source,
+Gradle files, the APK, or a public GitHub repository. The app requires HTTPS.
+The backend should add authentication, rate limiting, request-size limits, and
+abuse protection before public deployment.
+
+### Current scope and limitations
+
+- Chat: real cloud requests through the configured backend; no canned answer mode.
+- Voice: Android speech-recognition service converts speech to text, then sends it
+  to the configured cloud backend. Speech recognition availability depends on the
+  device and installed speech service.
+- Search: searches apps installed on the device and launches a selected result.
+- Chat history is held in memory for the current activity session and is not saved
+  to disk.
+- A backend URL and provider account are required; the repository does not contain
+  a deployed AI service or API credentials.

@@ -1,11 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.software.home_screen" android:required="false" />
     <application
         android:allowBackup="true"
         android:label="M1OS Launcher"
         android:icon="@drawable/ic_m1_logo"
         android:theme="@style/AppTheme"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name=".M1AiActivity"
+            android:exported="false"
+            android:label="M1 AI"
+            android:screenOrientation="unspecified" />
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
