@@ -141,6 +141,9 @@ class M1AiActivity : Activity() {
     }
 
     private fun requestChat(baseUrl: String, prompt: String): String {
+        require(baseUrl.startsWith("https://", ignoreCase = true)) {
+            "Use an HTTPS backend URL to protect chat traffic."
+        }
         val urlText = baseUrl.trimEnd('/') + "/v1/chat/completions"
         val connection = URL(urlText).openConnection() as HttpURLConnection
         connection.requestMethod = "POST"
