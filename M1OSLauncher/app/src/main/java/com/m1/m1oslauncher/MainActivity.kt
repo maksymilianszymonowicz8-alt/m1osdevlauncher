@@ -751,14 +751,24 @@ class MainActivity : Activity() {
             if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
 
+    // M1 Motion: a consistent OriginOS-inspired spring entrance.
+    // Keep the motion lightweight so it remains smooth on older Android 7 devices.
     private fun animateIn(view: View, delay: Long) {
+        view.animate().cancel()
         view.alpha = 0f
-        view.translationY = dp(16).toFloat()
-        view.scaleX = .975f
-        view.scaleY = .975f
-        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setStartDelay(delay).setDuration(360)
-            .setInterpolator(DecelerateInterpolator(1.5f)).start()
+        view.translationY = dp(22).toFloat()
+        view.scaleX = .94f
+        view.scaleY = .94f
+        view.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setStartDelay(delay)
+            .setDuration(440)
+            .setInterpolator(OvershootInterpolator(0.82f))
+            .withLayer()
+            .start()
     }
 
     private fun pageBackground(): GradientDrawable =
